@@ -7,3 +7,5 @@
 .vs/
 .idea/
 .vscode/
+bench_out.txt
+proptest-regressions/

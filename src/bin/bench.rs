@@ -68,9 +68,18 @@ fn measure<F: FnMut() -> i64>(backend: &'static str, mut f: F) -> Row {
 /// Печать таблицы с ускорением относительно первой (скалярной) строки.
 fn report(title: &str, bytes_touched: usize, n: usize, rows: &[Row]) {
     println!("\n=== {title} ===");
+    const COLS: [&str; 7] = [
+        "backend",
+        "time, ms",
+        "cycles",
+        "cycles/elem",
+        "GB/s",
+        "speedup",
+        "checksum",
+    ];
     println!(
         "{:<10} {:>11} {:>16} {:>13} {:>11} {:>10}  {}",
-        "backend", "time, ms", "cycles", "cycles/elem", "GB/s", "speedup", "checksum"
+        COLS[0], COLS[1], COLS[2], COLS[3], COLS[4], COLS[5], COLS[6]
     );
     println!("{}", "-".repeat(88));
 
@@ -82,7 +91,11 @@ fn report(title: &str, bytes_touched: usize, n: usize, rows: &[Row]) {
         let gbs = bytes_touched as f64 / secs / 1e9;
         let cpe = r.cycles as f64 / n as f64;
         let speedup = base_ms / r.ms;
-        let ok = if r.checksum == base_sum { "" } else { "  <-- MISMATCH!" };
+        let ok = if r.checksum == base_sum {
+            ""
+        } else {
+            "  <-- MISMATCH!"
+        };
         println!(
             "{:<10} {:>11.2} {:>16} {:>13.3} {:>11.2} {:>9.2}x  {}{}",
             r.backend, r.ms, r.cycles, cpe, gbs, speedup, r.checksum, ok
@@ -307,6 +320,9 @@ fn main() {
     println!("\nПримечания:");
     println!("  * ГБ/с считается как {} МБ / время.", bytes / 1_000_000);
     println!("  * cycles — ссылочные такты TSC, не реальные такты ядра (turbo/AVX-offset).");
-    println!("  * Массив {} МБ не влезает в L3 => упираемся в пропускную способность DRAM.", bytes / 1_000_000);
+    println!(
+        "  * Массив {} МБ не влезает в L3 => упираемся в пропускную способность DRAM.",
+        bytes / 1_000_000
+    );
     println!("  * SVE_ISA=scalar|avx2|avx512 переопределяет автовыбор диспетчера.");
 }

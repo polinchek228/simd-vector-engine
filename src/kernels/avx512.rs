@@ -30,6 +30,11 @@ unsafe fn load_f32x16(p: *const f32, aligned: bool) -> __m512 {
 }
 
 // 64 элемента за итерацию = 4 кэш-линии
+/// # Safety
+///
+/// The `avx512f` target feature must be available on the current CPU. Use
+/// [`crate::cpu::features`] or the safe wrappers in [`crate::engine`] instead of
+/// calling this directly.
 #[target_feature(enable = "avx512f")]
 pub unsafe fn count_gt_i32(data: &[i32], threshold: i32) -> usize {
     let n = data.len();
@@ -74,6 +79,11 @@ pub unsafe fn count_gt_i32(data: &[i32], threshold: i32) -> usize {
     total
 }
 
+/// # Safety
+///
+/// The `avx512f` target feature must be available on the current CPU. Use
+/// [`crate::cpu::features`] or the safe wrappers in [`crate::engine`] instead of
+/// calling this directly.
 #[target_feature(enable = "avx512f")]
 pub unsafe fn count_gt_f32(data: &[f32], threshold: f32) -> usize {
     let n = data.len();
@@ -116,6 +126,11 @@ pub unsafe fn count_gt_f32(data: &[f32], threshold: f32) -> usize {
     total
 }
 
+/// # Safety
+///
+/// The `avx512f` target feature must be available on the current CPU. Use
+/// [`crate::cpu::features`] or the safe wrappers in [`crate::engine`] instead of
+/// calling this directly.
 #[target_feature(enable = "avx512f")]
 pub unsafe fn sum_i32(data: &[i32]) -> i64 {
     let n = data.len();
@@ -160,6 +175,11 @@ pub unsafe fn sum_i32(data: &[i32]) -> i64 {
 }
 
 /// Индекс первого вхождения. 4 маски клеятся в u64 и проверяются одним test.
+/// # Safety
+///
+/// The `avx512f` target feature must be available on the current CPU. Use
+/// [`crate::cpu::features`] or the safe wrappers in [`crate::engine`] instead of
+/// calling this directly.
 #[target_feature(enable = "avx512f")]
 pub unsafe fn find_i32(data: &[i32], needle: i32) -> Option<usize> {
     let n = data.len();
@@ -202,6 +222,11 @@ pub unsafe fn find_i32(data: &[i32], needle: i32) -> Option<usize> {
 ///
 /// Пишет ровно popcnt элементов, без перелива за курсор.
 /// Размер `out` обеспечивает вызывающий (см. `crate::parallel`).
+/// # Safety
+///
+/// The `avx512f` target feature must be available on the current CPU. Use
+/// [`crate::cpu::features`] or the safe wrappers in [`crate::engine`] instead of
+/// calling this directly.
 #[target_feature(enable = "avx512f")]
 pub unsafe fn filter_into_i32(data: &[i32], threshold: i32, out: &mut [i32]) -> usize {
     debug_assert!(data.is_empty() || !out.is_empty());

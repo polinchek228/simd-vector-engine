@@ -3,7 +3,21 @@ name = "simd-vector-engine"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.89"
-description = "Runtime-dispatched SIMD compute engine (AVX-512 / AVX2 / NEON / scalar)"
+authors = ["polinchek228 <polinchek228@users.noreply.github.com>"]
+license = "MIT"
+description = "Runtime-dispatched SIMD kernels for scanning i32/f32 slices: count, sum, find and stream compaction on AVX-512, AVX2, NEON with a scalar fallback"
+repository = "https://github.com/polinchek228/simd-vector-engine"
+homepage = "https://github.com/polinchek228/simd-vector-engine"
+documentation = "https://docs.rs/simd-vector-engine"
+readme = "README.md"
+keywords = ["simd", "avx512", "avx2", "neon", "vectorization"]
+categories = ["algorithms", "concurrency", "hardware-support", "no-std"]
+exclude = [
+    "cpp/build/*",
+    ".github/*",
+    "build_cpp.bat",
+    "build.sh",
+]
 
 [lib]
 name = "simd_vector_engine"
@@ -12,6 +26,14 @@ path = "src/lib.rs"
 [[bin]]
 name = "bench"
 path = "src/bin/bench.rs"
+
+[dev-dependencies]
+proptest = "1"
+criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "vs_baseline"
+harness = false
 
 [profile.release]
 opt-level = 3
@@ -22,3 +44,7 @@ overflow-checks = false
 
 [profile.bench]
 inherits = "release"
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]

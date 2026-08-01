@@ -57,7 +57,34 @@ pub fn find_i32(data: &[i32], needle: i32) -> Option<usize> {
     }
 }
 
+/// Копирует в `out` все элементы `data` больше `threshold`, сохраняя порядок.
+///
+/// # Panics
+///
+/// Если `out.len() < data.len()`.
 pub fn filter_into_i32(data: &[i32], threshold: i32, out: &mut [i32]) -> usize {
+    assert!(out.len() >= data.len(), "out должен вмещать весь вход");
+
+    // Ядра пишут целыми регистрами и сдвигаются на popcount маски,
+    // поэтому последняя запись захватывает до TAIL_GUARD-1 элементов за результатом.
+    // Если вызывающий не дал запаса, пишем во временный буфер.
+    const TAIL_GUARD: usize = 16;
+    if out.len() >= data.len() + TAIL_GUARD {
+        return filter_dispatch(data, threshold, out);
+    }
+
+    let mut scratch = vec![0i32; data.len() + TAIL_GUARD];
+    let n = filter_dispatch(data, threshold, &mut scratch);
+    out[..n].copy_from_slice(&scratch[..n]);
+    n
+}
+
+/// Диспетчер без проверки размера `out`.
+///
+/// Вызывающий обязан гарантировать запас не менее 16 элементов между числом
+/// совпадений и `out.len()`: векторные ядра пишут целым регистром.
+/// Единственный внутренний пользователь — `parallel::fill_exact`.
+pub(crate) fn filter_dispatch(data: &[i32], threshold: i32, out: &mut [i32]) -> usize {
     match best_isa() {
         #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
         Isa::Avx512 => unsafe { avx512::filter_into_i32(data, threshold, out) },

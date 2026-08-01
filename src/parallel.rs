@@ -25,7 +25,9 @@ pub fn threads() -> usize {
                 }
             }
         }
-        thread::available_parallelism().map(|v| v.get()).unwrap_or(1)
+        thread::available_parallelism()
+            .map(|v| v.get())
+            .unwrap_or(1)
     })
 }
 
@@ -101,10 +103,7 @@ pub fn find_i32(data: &[i32], needle: i32) -> Option<usize> {
             .enumerate()
             .map(|(i, c)| s.spawn(move || engine::find_i32(c, needle).map(|k| i * cl + k)))
             .collect();
-        handles
-            .into_iter()
-            .filter_map(|h| h.join().unwrap())
-            .min()
+        handles.into_iter().filter_map(|h| h.join().unwrap()).min()
     })
 }
 
@@ -154,7 +153,7 @@ fn fill_exact(c: &[i32], threshold: i32, dst: &mut [i32]) {
     }
 
     let (body_end, mut w) = if found >= TAIL_GUARD {
-        (split, engine::filter_into_i32(&c[..split], threshold, dst))
+        (split, engine::filter_dispatch(&c[..split], threshold, dst))
     } else {
         (0, 0)
     };

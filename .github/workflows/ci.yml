@@ -8,9 +8,21 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
 
 jobs:
-  build:
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+
+  test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -21,12 +33,12 @@ jobs:
             name: linux-gcc
           - os: windows-latest
             name: windows-msvc
+          - os: macos-14
+            name: macos-arm64
 
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
 
       - name: Cargo build
         run: cargo build --release
@@ -34,8 +46,66 @@ jobs:
       - name: Cargo test
         run: cargo test --release
 
+      # Каждый бэкенд гоняется принудительно, иначе на раннере без AVX-512
+      # соответствующее ядро молча не выполнится ни разу.
+      - name: Test every backend explicitly
+        shell: bash
+        run: |
+          for isa in scalar avx2 avx512 neon; do
+            echo "== SVE_ISA=$isa"
+            SVE_ISA=$isa cargo test --release || exit 1
+          done
+
+      - name: Test single-threaded parallel layer
+        shell: bash
+        run: SVE_THREADS=1 cargo test --release
+
       - name: Configure C++
         run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build C++
         run: cmake --build cpp/build --config Release
+
+  miri:
+    name: miri (scalar path)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+      - name: Miri
+        env:
+          SVE_ISA: scalar
+          MIRIFLAGS: -Zmiri-strict-provenance
+          PROPTEST_CASES: "8"
+        run: cargo miri test --lib
+
+  sanitizers:
+    name: address + memory sanitizer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - name: ASan
+        env:
+          RUSTFLAGS: -Zsanitizer=address
+        run: cargo test --lib --target x86_64-unknown-linux-gnu -Zbuild-std
+
+  msrv:
+    name: msrv 1.89
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89
+      - run: cargo build --release
+
+  publish-dry-run:
+    name: cargo publish --dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --dry-run
