@@ -1,3 +1,9 @@
+// На не-x86 большая часть веток отсекается cfg, и часть переменных становится лишней.
+#![cfg_attr(
+    not(any(target_arch = "x86", target_arch = "x86_64")),
+    allow(unused_mut, unused_variables)
+)]
+
 // Стенд: scalar vs AVX2 vs AVX-512, берётся лучший прогон из REPS.
 // rdtsc даёт ссылочные такты (invariant TSC), а не такты ядра, поэтому сравнивать лучше по ГБ/с.
 
