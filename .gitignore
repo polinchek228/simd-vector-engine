@@ -8,4 +8,6 @@
 .idea/
 .vscode/
 bench_out.txt
+ci_fail.txt
+mac.txt
 proptest-regressions/
